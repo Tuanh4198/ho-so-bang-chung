@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hồ sơ chat và ghi âm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#2a2b86; --navy-2:#3c3eb0; --gold:#fcaf16; --gold-ink:#3a2a00;
+  --bg:#f4f5fb; --surface:#ffffff; --surface-2:#eef0f8; --surface-3:#e3e6f3;
+  --text:#15163a; --muted:#5d6085; --border:#dde0ee;
+  --chat-bg:#e6e8f3; --in:#ffffff; --in-text:#15163a; --out:#2a2b86; --out-text:#ffffff;
+  --shadow:0 1px 2px rgba(20,22,60,.06),0 8px 24px rgba(20,22,60,.08);
+  --shadow-lg:0 20px 60px rgba(20,22,60,.22);
+  --radius:18px; --gutter:clamp(16px,3vw,32px);
+  --font:"Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c0d1c; --surface:#15172f; --surface-2:#1c1f3d; --surface-3:#262a52;
+    --text:#eceefe; --muted:#a0a3c8; --border:#2a2e58;
+    --chat-bg:#0f1126; --in:#222649; --in-text:#eceefe; --out:#3a3cb4; --out-text:#ffffff;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c0d1c; --surface:#15172f; --surface-2:#1c1f3d; --surface-3:#262a52;
+  --text:#eceefe; --muted:#a0a3c8; --border:#2a2e58;
+  --chat-bg:#0f1126; --in:#222649; --in-text:#eceefe; --out:#3a3cb4; --out-text:#ffffff;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.55;overflow-x:hidden;transition:background .3s,color .3s}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+img{max-width:100%;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.mono{font-variant-numeric:tabular-nums}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- thanh trên ---------- */
+.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--border)}
+.top__in{max-width:1400px;margin:0 auto;padding:10px var(--gutter);display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.brand__mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--navy),var(--navy-2));display:grid;place-items:center;color:var(--gold);box-shadow:0 6px 16px rgba(42,43,134,.35)}
+.brand small{display:block;font-weight:500;font-size:11px;color:var(--muted);letter-spacing:.02em}
+.tabs{display:flex;gap:4px;margin-left:auto;padding:4px;background:var(--surface-2);border-radius:999px;overflow-x:auto;scrollbar-width:none;position:relative}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:0;background:transparent;padding:8px 16px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:8px;white-space:nowrap;position:relative;z-index:1;transition:color .25s}
+.tab[aria-selected="true"]{color:#fff}
+.tabs__pill{position:absolute;top:4px;bottom:4px;left:0;border-radius:999px;background:var(--navy);box-shadow:0 4px 14px rgba(42,43,134,.4);transition:transform .35s cubic-bezier(.3,.7,.2,1),width .35s cubic-bezier(.3,.7,.2,1);z-index:0}
+.iconbtn{border:1px solid var(--border);background:var(--surface);width:38px;height:38px;border-radius:12px;display:grid;place-items:center;transition:transform .15s,background .2s}
+.iconbtn:hover{background:var(--surface-2)}
+.iconbtn:active{transform:scale(.94)}
+
+main{max-width:1400px;margin:0 auto;padding:clamp(18px,3vw,36px) var(--gutter) 80px}
+main *{min-width:0}
+.view{display:none}
+.view.on{display:block;animation:viewIn .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.h2{font-size:clamp(22px,2.6vw,30px);font-weight:800;letter-spacing:-.02em;margin:0 0 6px}
+.lead{color:var(--muted);margin:0 0 22px;max-width:760px}
+
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* ---------- tổng quan ---------- */
+.hero{position:relative;overflow:hidden;border-radius:28px;padding:clamp(24px,5vw,56px);background:radial-gradient(1200px 400px at 90% -10%,rgba(252,175,22,.35),transparent 60%),linear-gradient(135deg,#1d1e66,#2a2b86 45%,#4446c4);color:#fff;box-shadow:var(--shadow-lg)}
+.hero h1{font-size:clamp(28px,4.6vw,52px);line-height:1.08;margin:0 0 14px;font-weight:800;letter-spacing:-.03em;max-width:820px}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero p{margin:0;max-width:640px;color:rgba(255,255,255,.82);font-size:clamp(14px,1.4vw,17px)}
+.hero__orb{position:absolute;border-radius:50%;filter:blur(2px);opacity:.5;animation:float 9s ease-in-out infinite}
+.hero__orb.a{width:220px;height:220px;right:-40px;bottom:-80px;background:radial-gradient(circle at 30% 30%,#fcaf16,transparent 70%)}
+.hero__orb.b{width:140px;height:140px;right:22%;top:-50px;background:radial-gradient(circle at 30% 30%,#7c7ff0,transparent 70%);animation-delay:-3s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:22px 0 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:clamp(24px,3vw,34px);font-weight:800;letter-spacing:-.02em;color:var(--navy)}
+:root[data-theme="dark"] .stat b{color:var(--gold)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stat b{color:var(--gold)}}
+.stat span{color:var(--muted);font-size:13px;font-weight:500}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:22px}
+.go{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:22px;box-shadow:var(--shadow);transition:transform .25s,box-shadow .25s,border-color .25s}
+.go:hover,.go:focus-visible{transform:translateY(-4px);box-shadow:var(--shadow-lg);border-color:var(--navy)}
+.go__ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--surface-2);color:var(--navy)}
+.go:nth-child(2) .go__ic{background:rgba(252,175,22,.18);color:#b07400}
+.go h3{margin:0;font-size:18px;font-weight:700}
+.go p{margin:0;color:var(--muted);font-size:14px}
+.go__more{margin-top:auto;font-weight:700;font-size:13px;color:var(--accent-ink);display:flex;align-items:center;gap:6px}
+:root{--accent-ink:#2a2b86}
+:root[data-theme="dark"]{--accent-ink:#fcaf16}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent-ink:#fcaf16}}
+.go__ic{color:var(--accent-ink)}
+.notes{margin-top:22px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--gold);border-radius:16px;padding:18px 20px}
+.notes h3{margin:0 0 8px;font-size:15px}
+.notes ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px}
+.notes li+li{margin-top:4px}
+
+/* ---------- ghi âm ---------- */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:0 12px;transition:border-color .2s,box-shadow .2s}
+.search:focus-within{border-color:var(--navy);box-shadow:0 0 0 4px rgba(42,43,134,.15)}
+.search input{border:0;background:transparent;outline:0;padding:11px 0;width:100%}
+.chip{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:600;font-size:13px;transition:all .2s;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.alist{display:grid;gap:16px}
+.acard{display:grid;grid-template-columns:minmax(260px,380px) 1fr;background:var(--surface);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;transition:box-shadow .3s,border-color .3s}
+.acard.playing{border-color:var(--navy);box-shadow:0 0 0 3px rgba(42,43,134,.18),var(--shadow-lg)}
+.acard__p{padding:20px;display:flex;flex-direction:column;gap:14px;background:linear-gradient(180deg,var(--surface-2),var(--surface))}
+.acard__head{display:flex;gap:12px;align-items:center}
+.num{min-width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-weight:800;background:var(--navy);color:var(--gold)}
+.acard__head h3{margin:0;font-size:16px}
+.acard__head p{margin:0;color:var(--muted);font-size:12px;word-break:break-all}
+.wave{position:relative;height:64px;cursor:pointer;border-radius:12px;touch-action:none}
+.wave canvas{width:100%;height:100%;display:block}
+.ctrl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.play{width:48px;height:48px;border-radius:50%;border:0;background:var(--navy);color:#fff;display:grid;place-items:center;box-shadow:0 8px 18px rgba(42,43,134,.35);transition:transform .15s}
+.play:hover{transform:scale(1.06)}
+.play:active{transform:scale(.94)}
+.play svg{fill:currentColor;stroke:none;width:20px;height:20px}
+.time{font-weight:600;font-size:13px;color:var(--muted)}
+.mini{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;text-decoration:none;transition:background .2s}
+.mini:hover{background:var(--surface-2)}
+.mini svg.i{width:16px;height:16px}
+.acard__t{padding:18px 20px;display:flex;flex-direction:column;min-width:0}
+.acard__t header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.acard__t header b{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.tx{list-style:none;margin:0;padding:0 6px 0 0;max-height:260px;overflow:auto;scroll-behavior:smooth}
+.tx li{display:flex;gap:10px;padding:6px 8px;border-radius:10px;transition:background .25s}
+.tx li.on{background:rgba(252,175,22,.2)}
+.tx button{border:0;background:none;padding:0;font-size:12px;font-weight:700;color:var(--navy);min-width:44px;text-align:left}
+:root[data-theme="dark"] .tx button{color:var(--gold)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tx button{color:var(--gold)}}
+.tx span{flex:1}
+mark{background:rgba(252,175,22,.55);color:inherit;border-radius:3px;padding:0 1px}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+
+/* ---------- video và ảnh ---------- */
+.vsel{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:18px;scrollbar-width:thin}
+.vchip{border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:10px 14px;text-align:left;min-width:190px;transition:all .25s}
+.vchip b{display:block;font-size:14px}
+.vchip span{font-size:12px;color:var(--muted)}
+.vchip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 10px 24px rgba(42,43,134,.35)}
+.vchip[aria-pressed="true"] span{color:rgba(255,255,255,.75)}
+.vgrid{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:24px;align-items:start}
+.vside{position:sticky;top:84px;display:flex;flex-direction:column;gap:12px}
+.vplayer{background:#000;border-radius:22px;overflow:hidden;box-shadow:var(--shadow-lg);aspect-ratio:9/16;max-height:calc(100vh - 220px);margin:0 auto;width:100%}
+.vplayer video{width:100%;height:100%;object-fit:contain;display:block}
+.vinfo{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px;font-size:13px;color:var(--muted)}
+.vinfo b{color:var(--text)}
+.gtool{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.gtool .sp{flex:1}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.thumb{all:unset;cursor:pointer;position:relative;border-radius:14px;overflow:hidden;background:var(--surface-3);aspect-ratio:9/16;box-shadow:var(--shadow);transition:transform .25s,box-shadow .25s}
+.thumb img{width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .4s,transform .5s}
+.thumb img.ld{opacity:1}
+.thumb:hover,.thumb:focus-visible{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.thumb:hover img{transform:scale(1.04)}
+.thumb i{position:absolute;left:8px;top:8px;font-style:normal;font-weight:800;font-size:12px;background:rgba(0,0,0,.65);color:#fff;border-radius:8px;padding:2px 8px;backdrop-filter:blur(4px)}
+.partsep{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:6px}
+.partsep::after{content:"";flex:1;height:1px;background:var(--border)}
+.strip{display:flex;flex-direction:column;align-items:center;gap:0;background:#000;border-radius:18px;overflow:hidden;max-width:720px;margin:0 auto}
+.strip figure{margin:0;position:relative;width:100%}
+.strip img{width:100%;min-height:200px;background:#000}
+.strip figcaption{position:absolute;right:8px;top:8px;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.6);padding:2px 8px;border-radius:8px}
+.strip .partsep{background:var(--surface);width:100%;padding:12px 16px;margin:0}
+.shimmer{background:linear-gradient(90deg,var(--surface-3) 0%,var(--surface-2) 50%,var(--surface-3) 100%);background-size:200% 100%;animation:sh 1.4s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* ---------- lightbox ---------- */
+.lb{position:fixed;inset:0;z-index:100;background:rgba(5,6,18,.94);display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .25s}
+.lb.on{opacity:1;pointer-events:auto}
+.lb__bar{display:flex;align-items:center;gap:10px;padding:10px 14px;color:#fff;padding-top:max(10px,env(safe-area-inset-top))}
+.lb__bar .sp{flex:1}
+.lb__bar .iconbtn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15);color:#fff}
+.lb__stage{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:0 12px 16px;touch-action:pan-y}
+.lb__stage img{max-height:calc(100vh - 80px);width:auto;max-width:100%;border-radius:10px;transform:scale(.96);transition:transform .3s cubic-bezier(.2,.7,.2,1),opacity .2s;margin:auto}
+.lb.on .lb__stage img{transform:none}
+.lb.zoom .lb__stage img{max-height:none;width:min(100%,900px)}
+.lb__nav{position:fixed;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;backdrop-filter:blur(6px);transition:background .2s}
+.lb__nav:hover{background:rgba(255,255,255,.25)}
+.lb__nav.p{left:14px}.lb__nav.n{right:14px}
+
+/* ---------- màn chat ---------- */
+.chatwrap{display:grid;grid-template-columns:280px 1fr;gap:20px;align-items:start}
+.clist{display:flex;flex-direction:column;gap:8px;position:sticky;top:84px}
+.citem{all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;border:1px solid transparent;transition:background .2s,border-color .2s}
+.citem:hover{background:var(--surface)}
+.citem[aria-pressed="true"]{background:var(--surface);border-color:var(--navy);box-shadow:var(--shadow)}
+.avatar{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#6b6ee6,#2a2b86);font-size:15px}
+.avatar.g{background:linear-gradient(135deg,#fcaf16,#e07b00);color:var(--gold-ink)}
+.citem b{display:block;font-size:14px}
+.citem > span:not(.avatar) span{display:block;font-size:12px;color:var(--muted)}
+.phone{background:var(--surface);border:1px solid var(--border);border-radius:26px;box-shadow:var(--shadow-lg);overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 120px);min-height:520px}
+.phone__h{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);background:linear-gradient(90deg,var(--navy),var(--navy-2));color:#fff}
+.phone__h b{display:block}
+.phone__h span{font-size:12px;opacity:.8}
+.phone__t{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border);flex-wrap:wrap;align-items:center;background:var(--surface)}
+.phone__t .search{flex:1 1 200px}
+.phone__t .search input{padding:8px 0}
+.phone__t select{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:8px 10px;max-width:190px}
+.hits{font-size:12px;font-weight:700;color:var(--muted);min-width:52px;text-align:center}
+.cbody{flex:1;overflow:auto;background:var(--chat-bg);padding:16px clamp(10px,2.4vw,28px) 40px;scroll-behavior:smooth}
+.day{content-visibility:auto;contain-intrinsic-size:auto 900px}
+.dsep{display:flex;justify-content:center;margin:18px 0 12px;position:sticky;top:0;z-index:2}
+.dsep span{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;color:var(--muted)}
+.tsep{text-align:center;font-size:11px;font-weight:600;color:var(--muted);margin:12px 0 8px}
+.sys{text-align:center;margin:10px 0}
+.sys span{font-size:12px;color:var(--muted);background:var(--surface-2);border-radius:10px;padding:4px 10px;display:inline-block}
+.part{margin:22px 0;display:flex;align-items:center;gap:10px;font-size:11px;font-weight:700;color:#b07400;text-transform:uppercase;letter-spacing:.06em}
+.part::before,.part::after{content:"";flex:1;height:1px;background:repeating-linear-gradient(90deg,#fcaf16 0 6px,transparent 6px 12px)}
+.row{display:flex;gap:8px;align-items:flex-end;margin:3px 0;animation:pop .35s ease both}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.row.out{justify-content:flex-end}
+.row .avatar{width:30px;height:30px;font-size:11px}
+.row .avs{width:30px;flex:none}
+.bub{max-width:min(78%,560px);background:var(--in);color:var(--in-text);border-radius:18px 18px 18px 6px;padding:8px 12px 6px;box-shadow:0 1px 1px rgba(0,0,0,.06);position:relative;overflow-wrap:anywhere;transition:box-shadow .3s,transform .3s}
+.row.out .bub{background:var(--out);color:var(--out-text);border-radius:18px 18px 6px 18px}
+.row.cont.in .bub{border-top-left-radius:6px}
+.row.cont.out .bub{border-top-right-radius:6px}
+.bub .who{font-size:12px;font-weight:700;color:#e07b00;margin-bottom:2px}
+.bub .meta{display:flex;gap:8px;justify-content:flex-end;align-items:center;font-size:11px;opacity:.7;margin-top:2px}
+.bub .meta button{all:unset;cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px}
+.bub .meta button:hover{opacity:1}
+@media (hover:hover){
+  .bub .meta .pg{position:absolute;top:50%;transform:translateY(-50%);opacity:0;transition:opacity .2s;color:var(--muted);white-space:nowrap}
+  .row.out .bub .meta .pg{right:100%;margin-right:8px}
+  .row.in .bub .meta .pg{left:100%;margin-left:8px}
+  .bub:hover .meta .pg{opacity:1}
+  .bub .meta:not(:has(span)){margin:0}
+}
+.vchip,.cv-mobile .chip{flex:none}
+.bub .rx{position:absolute;right:8px;bottom:-12px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:999px;font-size:11px;padding:0 6px;box-shadow:var(--shadow)}
+.bub.hasrx{margin-bottom:12px}
+.bub .ed{font-size:11px;opacity:.65;font-style:italic}
+.rep{border-left:3px solid var(--gold);background:rgba(127,127,160,.14);border-radius:8px;padding:4px 8px;margin:2px 0 6px;font-size:12px}
+.rep b{display:block;font-size:12px}
+.rep span{opacity:.8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.media{border-radius:12px;overflow:hidden;margin:2px -4px 4px;cursor:zoom-in;background:#000;position:relative}
+.media img{width:100%;height:auto}
+.media .tag{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px}
+.callc{display:flex;gap:10px;align-items:center;padding:4px 0}
+.callc .ci{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,160,.2)}
+.callc.miss .ci{background:rgba(230,60,60,.18);color:#e53d3d}
+.voice{display:flex;align-items:center;gap:10px;min-width:min(260px,62vw)}
+.voice .play{width:38px;height:38px;box-shadow:none;background:var(--gold);color:var(--gold-ink)}
+.voice .play svg{width:16px;height:16px}
+.voice .wave{height:34px;flex:1}
+.voice .time{font-size:11px;color:inherit;opacity:.8;min-width:40px}
+.vtx{margin-top:6px;font-size:13px}
+.vtx summary{cursor:pointer;font-size:12px;font-weight:700;opacity:.85}
+.vtx p{margin:6px 0 2px;opacity:.92}
+.bub.hit{box-shadow:0 0 0 2px var(--gold)}
+.bub.cur{box-shadow:0 0 0 3px var(--gold),0 8px 24px rgba(252,175,22,.4);transform:scale(1.02)}
+.bub.flash{animation:flash 1.6s ease}
+@keyframes flash{0%,100%{box-shadow:0 1px 1px rgba(0,0,0,.06)}30%{box-shadow:0 0 0 4px var(--gold)}}
+.cv-mobile{display:none}
+
+.fab{position:fixed;right:18px;bottom:18px;z-index:30;width:46px;height:46px;border-radius:50%;border:0;background:var(--navy);color:#fff;display:grid;place-items:center;box-shadow:var(--shadow-lg);opacity:0;transform:translateY(16px);pointer-events:none;transition:all .3s}
+.fab.on{opacity:1;transform:none;pointer-events:auto}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:13px;opacity:0;transition:all .3s;z-index:120;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){
+  .chatwrap{grid-template-columns:1fr}
+  .clist{display:none}
+  .cv-mobile{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}
+}
+@media (max-width:980px){
+  .vgrid{grid-template-columns:1fr}
+  .vside{position:static;display:grid;grid-template-columns:minmax(0,260px) 1fr;align-items:start}
+  .vplayer{max-height:60vh}
+}
+@media (max-width:820px){
+  .acard{grid-template-columns:1fr}
+  .brand small{display:none}
+}
+@media (max-width:640px){
+  body{font-size:14px}
+  .top__in{flex-wrap:wrap;gap:10px}
+  .tabs{order:3;width:100%;margin:0}
+  #theme{margin-left:auto}
+  .tab{flex:1;justify-content:center;padding:8px 6px;font-size:13px;gap:6px}
+  .tab svg.i{width:18px;height:18px}
+  .phone__t select{max-width:none;flex:1}
+  .tab .lbl-long{display:none}
+  .vside{grid-template-columns:1fr}
+  .vplayer{max-height:56vh;width:auto;max-width:100%}
+  .gallery{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+  .phone{height:calc(100vh - 150px);border-radius:20px;margin:0 calc(var(--gutter) * -0.5)}
+  .bub{max-width:86%}
+  .lb__nav{display:none}
+  .hero{border-radius:22px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6M11 8v6"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-rows" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="8" rx="1.5"/><rect x="5" y="13" width="14" height="8" rx="1.5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="top__in">
+    <div class="brand"><div class="brand__mark"><svg class="i"><use href="#i-chat"/></svg></div><div>Hồ sơ chat<small>Ghi âm · Video · Tin nhắn</small></div></div>
+    <nav class="tabs" role="tablist" aria-label="Phần nội dung">
+      <span class="tabs__pill" aria-hidden="true"></span>
+      <button class="tab" role="tab" data-v="home"><svg class="i"><use href="#i-home"/></svg><span class="lbl-long">Tổng quan</span></button>
+      <button class="tab" role="tab" data-v="audio"><svg class="i"><use href="#i-mic"/></svg>Ghi âm</button>
+      <button class="tab" role="tab" data-v="video"><svg class="i"><use href="#i-film"/></svg><span>Video<span class="lbl-long"> &amp; ảnh</span></span></button>
+      <button class="tab" role="tab" data-v="chat"><svg class="i"><use href="#i-chat"/></svg><span><span class="lbl-long">Màn </span>chat</span></button>
+    </nav>
+    <button class="iconbtn" id="theme" aria-label="Đổi giao diện sáng tối"><svg class="i"><use href="#i-moon"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <section class="view" id="v-home" aria-label="Tổng quan"></section>
+  <section class="view" id="v-audio" aria-label="Ghi âm"></section>
+  <section class="view" id="v-video" aria-label="Video và ảnh"></section>
+  <section class="view" id="v-chat" aria-label="Màn chat"></section>
+</main>
+<footer id="foot"></footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Xem ảnh">
+  <div class="lb__bar">
+    <b id="lb-c" class="mono"></b><span class="sp"></span>
+    <button class="iconbtn" id="lb-z" aria-label="Phóng to"><svg class="i"><use href="#i-zoom"/></svg></button>
+    <a class="iconbtn" id="lb-d" download aria-label="Tải ảnh"><svg class="i"><use href="#i-dl"/></svg></a>
+    <button class="iconbtn" id="lb-x" aria-label="Đóng"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="lb__stage" id="lb-s"><img id="lb-i" alt=""></div>
+  <button class="lb__nav p" id="lb-p" aria-label="Ảnh trước"><svg class="i"><use href="#i-l"/></svg></button>
+  <button class="lb__nav n" id="lb-n" aria-label="Ảnh sau"><svg class="i"><use href="#i-r"/></svg></button>
+</div>
+<button class="fab" id="fab" aria-label="Lên đầu trang"><svg class="i"><use href="#i-up"/></svg></button>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+const D = window.APP;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fold = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+const fmt = t => { t = Math.max(0, Math.round(t || 0)); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+const ic = (id, cls = "i") => `<svg class="${cls}"><use href="#i-${id}"/></svg>`;
+const PLAY = `<svg><use href="#i-play"/></svg>`, PAUSE = `<svg><use href="#i-pause"/></svg>`;
+const initials = n => (n || "?").replace(/^(Chị|Anh|Em|Cô|Chú)\s+/i, "").split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 1800); }
+function highlight(text, q) {
+  const s = esc(text); if (!q) return s;
+  const f = fold(text), fq = fold(q); let out = "", i = 0, k;
+  while ((k = f.indexOf(fq, i)) !== -1) { out += esc(text.slice(i, k)) + "<mark>" + esc(text.slice(k, k + q.length)) + "</mark>"; i = k + q.length; }
+  return out + esc(text.slice(i));
+}
+
+/* ---------- hiệu ứng hiện dần ---------- */
+const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {rootMargin: "0px 0px -6% 0px"}) : null;
+const reveal = root => $$(".reveal", root).forEach((n, i) => { n.style.transitionDelay = Math.min(i, 6) * 60 + "ms"; io ? io.observe(n) : n.classList.add("in"); });
+
+/* ---------- giao diện sáng tối ---------- */
+const themeBtn = $("#theme");
+function curTheme() { return document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
+function syncThemeIcon() { themeBtn.innerHTML = ic(curTheme() === "dark" ? "sun" : "moon"); }
+try { const t = localStorage.getItem("hs-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+syncThemeIcon();
+themeBtn.onclick = () => {
+  const t = curTheme() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; syncThemeIcon();
+  try { localStorage.setItem("hs-theme", t); } catch (e) {}
+  waves.forEach(w => w.draw());
+};
+
+/* ---------- sóng âm ---------- */
+const waves = new Set();
+function makeWave(host, peaks, getProg, onSeek) {
+  const cv = document.createElement("canvas"); host.appendChild(cv);
+  const w = { draw() {
+    const r = host.getBoundingClientRect(); if (!r.width) return;
+    const dpr = devicePixelRatio || 1; cv.width = r.width * dpr; cv.height = r.height * dpr;
+    const c = cv.getContext("2d"); c.scale(dpr, dpr);
+    const css = getComputedStyle(host), on = css.getPropertyValue("--w-on").trim() || "#fcaf16", off = css.getPropertyValue("--w-off").trim() || "rgba(128,128,170,.35)";
+    const n = Math.max(12, Math.floor(r.width / 5)), bw = r.width / n, p = getProg();
+    for (let i = 0; i < n; i++) {
+      const v = peaks.length ? peaks[Math.floor(i / n * peaks.length)] : .3;
+      const h = Math.max(3, v * (r.height - 4));
+      c.fillStyle = (i + .5) / n <= p ? on : off;
+      const x = i * bw + bw * .2, y = (r.height - h) / 2, ww = bw * .6;
+      c.beginPath(); c.roundRect ? c.roundRect(x, y, ww, h, ww / 2) : c.rect(x, y, ww, h); c.fill();
+    }
+  }};
+  const seek = e => { const r = host.getBoundingClientRect(); onSeek(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))); };
+  host.addEventListener("pointerdown", e => { seek(e); host.setPointerCapture(e.pointerId); host.onpointermove = seek; });
+  host.addEventListener("pointerup", () => host.onpointermove = null);
+  waves.add(w); if ("ResizeObserver" in window) new ResizeObserver(() => w.draw()).observe(host);
+  requestAnimationFrame(() => w.draw());
+  return w;
+}
+
+/* ---------- trình phát dùng chung ---------- */
+let active = null;
+function player(src, dur, ui) {
+  const a = new Audio(); a.preload = "none"; a.src = src;
+  const st = { a, ui };
+  const prog = () => (a.currentTime || 0) / (a.duration || dur || 1);
+  ui.wave = makeWave(ui.waveHost, ui.peaks, prog, p => { if (!a.duration && !dur) return; a.currentTime = p * (a.duration || dur); if (a.paused) toggle(); ui.wave.draw(); });
+  const tick = () => { ui.wave.draw(); ui.time && (ui.time.textContent = fmt(a.currentTime) + " / " + fmt(a.duration || dur)); ui.onTime && ui.onTime(a.currentTime); if (!a.paused) st.raf = requestAnimationFrame(tick); };
+  function toggle() {
+    if (a.paused) { if (active && active !== st) active.a.pause(); active = st; a.play().catch(() => toast("Không phát được tệp này")); }
+    else a.pause();
+  }
+  a.addEventListener("play", () => { ui.btn.innerHTML = PAUSE; ui.card && ui.card.classList.add("playing"); tick(); });
+  a.addEventListener("pause", () => { ui.btn.innerHTML = PLAY; ui.card && ui.card.classList.remove("playing"); cancelAnimationFrame(st.raf); tick(); });
+  a.addEventListener("ended", () => { a.currentTime = 0; tick(); });
+  ui.btn.onclick = toggle;
+  st.seekTo = t => { a.currentTime = t; if (a.paused) toggle(); tick(); };
+  st.toggle = toggle;
+  return st;
+}
+
+/* ---------- điều hướng ---------- */
+const views = { home: renderHome, audio: renderAudio, video: renderVideo, chat: renderChat };
+const done = {};
+function go(v, opt = {}) {
+  if (!views[v]) v = "home";
+  $$(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  $$(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v === v));
+  movePill();
+  if (!done[v]) { views[v](); done[v] = true; }
+  if (history.replaceState) history.replaceState(null, "", "#" + v);
+  if (!opt.keepScroll) window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+  opt.then && opt.then();
+}
+function movePill() {
+  const t = $(".tab[aria-selected=true]"), p = $(".tabs__pill"); if (!t) return;
+  p.style.width = t.offsetWidth + "px"; p.style.transform = `translateX(${t.offsetLeft}px)`;
+}
+$$(".tab").forEach(t => t.onclick = () => go(t.dataset.v));
+addEventListener("resize", movePill);
+const fab = $("#fab");
+addEventListener("scroll", () => fab.classList.toggle("on", scrollY > 600), { passive: true });
+fab.onclick = () => scrollTo({ top: 0, behavior: "smooth" });
+
+/* ---------- tổng quan ---------- */
+function renderHome() {
+  const totalAudio = D.audios.reduce((s, a) => s + a.dur, 0);
+  const pages = D.videos.reduce((s, v) => s + v.pages.length, 0);
+  const msgs = D.convs.reduce((s, c) => s + c.items.filter(i => i.t === "msg").length, 0);
+  $("#v-home").innerHTML = `
+  <div class="hero reveal"><span class="hero__orb a"></span><span class="hero__orb b"></span>
+    <h1>Toàn bộ <em>ghi âm, video</em> và tin nhắn trong một trang</h1>
+    <p>Mỗi file ghi âm có lời thoại đặt ngay bên cạnh. Mỗi video quay màn hình được tách thành bộ ảnh nét, đúng thứ tự tin nhắn, và dựng lại thành màn chat để đọc như trên ứng dụng.</p>
+  </div>
+  <div class="stats">
+    ${[[D.audios.length, "file ghi âm"], [Math.round(totalAudio / 60), "phút ghi âm"], [D.videos.length, "video quay màn hình"], [pages, "trang ảnh chat"], [msgs, "tin nhắn dựng lại"]]
+      .map(([n, l]) => `<div class="stat reveal"><b data-n="${n}">0</b><span>${l}</span></div>`).join("")}
+  </div>
+  <div class="cards">
+    <button class="go reveal" data-go="audio"><span class="go__ic">${ic("mic")}</span><h3>Ghi âm và lời thoại</h3><p>Nghe từng file, bấm vào câu bất kỳ để tua đến đúng chỗ, tìm kiếm trong toàn bộ lời thoại.</p><span class="go__more">Mở phần ghi âm ${ic("arrow")}</span></button>
+    <button class="go reveal" data-go="video"><span class="go__ic">${ic("film")}</span><h3>Video và bộ sưu tập ảnh</h3><p>Video gốc đặt cạnh bộ ảnh ghép từ chính video đó, xem dạng lưới hoặc cuộn liền như điện thoại.</p><span class="go__more">Mở phần video ${ic("arrow")}</span></button>
+    <button class="go reveal" data-go="chat"><span class="go__ic">${ic("chat")}</span><h3>Màn chat dựng lại</h3><p>Tin nhắn được chép lại thành bong bóng chat, tin thoại phát được ngay trong cuộc trò chuyện.</p><span class="go__more">Mở màn chat ${ic("arrow")}</span></button>
+  </div>
+  <div class="notes reveal"><h3>Cần biết khi đọc</h3><ul>${D.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
+  $$("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+  reveal($("#v-home"));
+  $$(".stat b").forEach(b => { const n = +b.dataset.n, t0 = performance.now();
+    const step = t => { const k = Math.min(1, (t - t0) / 1100); b.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))).toLocaleString("vi-VN"); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step); });
+}
+
+/* ---------- ghi âm ---------- */
+const audioPlayers = [];
+function renderAudio() {
+  const root = $("#v-audio");
+  root.innerHTML = `<h2 class="h2 reveal">Ghi âm và lời thoại</h2>
+  <p class="lead reveal">${D.audios.length} file, xếp theo tên file (cũng là thứ tự thời gian gửi). Lời thoại được chép tự động bằng máy nên có thể sai ở tên riêng, từ địa phương, chỗ nói chồng tiếng.</p>
+  <div class="toolbar reveal"><label class="search">${ic("search")}<span class="sr">Tìm trong lời thoại</span><input id="a-q" type="search" placeholder="Tìm trong lời thoại…"></label>
+  <span class="hits" id="a-n"></span></div>
+  <div class="alist" id="a-list"></div>`;
+  const list = $("#a-list");
+  D.audios.forEach((au, idx) => {
+    const card = document.createElement("article");
+    card.className = "acard reveal"; card.id = "au-" + idx;
+    card.innerHTML = `
+      <div class="acard__p">
+        <div class="acard__head"><span class="num">${String(idx + 1).padStart(2, "0")}</span><div><h3>Ghi âm ${idx + 1}${au.chat ? ` · tin thoại ${esc(au.chat.time || "")}` : ""}</h3><p class="mono">${esc(au.name)} · ${fmt(au.dur)}</p></div></div>
+        <div class="wave" style="--w-on:#fcaf16"></div>
+        <div class="ctrl"><button class="play" aria-label="Phát">${PLAY}</button><span class="time mono">00:00 / ${fmt(au.dur)}</span>
+          <span style="flex:1"></span>
+          <button class="mini sp-btn" aria-label="Tốc độ phát">1×</button>
+          <a class="mini" href="${esc(au.file)}" download aria-label="Tải file">${ic("dl")}</a>
+          ${au.chat ? `<button class="mini to-chat">${ic("chat")} Trong chat</button>` : ""}
+        </div>
+      </div>
+      <div class="acard__t"><header><b>Lời thoại</b><button class="mini cp">${ic("copy")} Sao chép</button></header>
+        <ol class="tx">${au.segments.map((s, i) => `<li data-i="${i}"><button data-t="${s.s}" class="mono">${fmt(s.s)}</button><span>${esc(s.text)}</span></li>`).join("") || `<li><span>Không nhận ra lời nói trong file này.</span></li>`}</ol></div>`;
+    list.appendChild(card);
+    const lis = $$(".tx li", card), tx = $(".tx", card);
+    let cur = -1;
+    const pl = player(au.file, au.dur, { card, btn: $(".play", card), time: $(".time", card), waveHost: $(".wave", card), peaks: au.peaks,
+      onTime(t) {
+        let k = -1; for (let i = 0; i < au.segments.length; i++) if (t >= au.segments[i].s - .2) k = i;
+        if (k !== cur) { lis[cur] && lis[cur].classList.remove("on"); cur = k; if (lis[k]) { lis[k].classList.add("on"); tx.scrollTop = lis[k].offsetTop - tx.offsetTop - 60; } }
+      } });
+    audioPlayers[idx] = pl;
+    $$(".tx button[data-t]", card).forEach(b => b.onclick = () => pl.seekTo(+b.dataset.t));
+    const sp = $(".sp-btn", card), rates = [1, 1.25, 1.5, 2, .75];
+    sp.onclick = () => { const r = rates[(rates.indexOf(pl.a.playbackRate) + 1) % rates.length]; pl.a.playbackRate = r; sp.textContent = r + "×"; };
+    $(".cp", card).onclick = () => { const t = au.segments.map(s => s.text).join(" "); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Đã sao chép lời thoại"), () => toast("Trình duyệt chặn sao chép")); };
+    const tc = $(".to-chat", card); if (tc) tc.onclick = () => openChatAt(au.chat.conv, au.chat.idx);
+  });
+  const q = $("#a-q"), n = $("#a-n");
+  q.oninput = () => {
+    const v = q.value.trim(); let hit = 0;
+    D.audios.forEach((au, idx) => {
+      const card = $("#au-" + idx), lis = $$(".tx li", card);
+      const m = !v || au.segments.some(s => fold(s.text).includes(fold(v)));
+      card.style.display = m ? "" : "none"; if (m && v) hit++;
+      au.segments.forEach((s, i) => { const sp = lis[i] && $("span", lis[i]); if (sp) sp.innerHTML = highlight(s.text, v); });
+    });
+    n.textContent = v ? hit + " file" : "";
+  };
+  reveal(root);
+}
+
+/* ---------- video và ảnh ---------- */
+let curVid = 0, gMode = "grid";
+function renderVideo() {
+  const root = $("#v-video");
+  root.innerHTML = `<h2 class="h2 reveal">Video và bộ sưu tập ảnh</h2>
+  <p class="lead reveal">Ảnh được ghép từ toàn bộ khung hình của video rồi cắt tại khoảng trống giữa các tin, nên không bong bóng nào bị cắt đôi. Đọc từ trên xuống, từ trang 1 đến trang cuối là đúng thứ tự tin nhắn.</p>
+  <div class="vsel reveal" id="vsel">${D.videos.map((v, i) => `<button class="vchip" data-i="${i}"><b>${esc(v.title)}</b><span>${fmt(v.dur)} · ${v.pages.length} trang · ${esc(v.short)}</span></button>`).join("")}</div>
+  <div id="vbox"></div>`;
+  $$(".vchip", root).forEach(b => b.onclick = () => showVideo(+b.dataset.i));
+  showVideo(curVid);
+  reveal(root);
+}
+function showVideo(i) {
+  curVid = i; const v = D.videos[i];
+  $$(".vchip").forEach(b => b.setAttribute("aria-pressed", +b.dataset.i === i));
+  $$("video").forEach(x => x.pause());
+  $("#vbox").innerHTML = `<div class="vgrid">
+    <aside class="vside"><div class="vplayer"><video controls playsinline preload="metadata" poster="${esc(v.poster)}" src="${esc(v.file)}"></video></div>
+      <div class="vinfo"><b>${esc(v.title)}</b> · ${esc(v.desc)}<br>${v.parts > 1 ? `Có ${v.parts} phần do người quay vuốt nhanh hoặc mở xem ảnh giữa chừng; đầu mỗi phần có thể lặp lại vài tin của phần trước.` : "Một đoạn cuộn liền mạch."}
+      <div style="margin-top:10px"><button class="mini" id="to-conv">${ic("chat")} Xem dạng màn chat</button></div></div></aside>
+    <div><div class="gtool"><b>${v.pages.length} trang</b><span class="sp"></span>
+      <button class="chip" data-m="grid">${ic("grid")} Lưới</button><button class="chip" data-m="strip">${ic("rows")} Cuộn liền</button></div>
+      <div id="gbox"></div></div></div>`;
+  $("#to-conv").onclick = () => openChatAt(v.conv, 0);
+  $$(".gtool .chip").forEach(b => b.onclick = () => { gMode = b.dataset.m; drawGallery(); });
+  drawGallery();
+}
+function drawGallery() {
+  const v = D.videos[curVid], box = $("#gbox");
+  $$(".gtool .chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === gMode));
+  let html = "", part = 0;
+  v.pages.forEach((p, k) => {
+    if (p.part !== part) { part = p.part; if (v.parts > 1) html += `<div class="partsep">Phần ${part}</div>`; }
+    html += gMode === "grid"
+      ? `<button class="thumb shimmer" data-k="${k}" aria-label="Trang ${k + 1}"><img loading="lazy" src="${esc(p.thumb)}" alt="Trang ${k + 1}"><i>${k + 1}</i></button>`
+      : `<figure data-k="${k}"><img loading="lazy" src="${esc(p.f)}" width="${p.w}" height="${p.h}" alt="Trang ${k + 1}"><figcaption>${k + 1}/${v.pages.length}</figcaption></figure>`;
+  });
+  box.className = gMode === "grid" ? "gallery" : "strip";
+  box.innerHTML = html;
+  $$("img", box).forEach(im => { const ok = () => { im.classList.add("ld"); im.parentElement.classList.remove("shimmer"); }; im.complete ? ok() : im.onload = ok; });
+  $$("[data-k]", box).forEach(b => b.onclick = () => lightbox(v.pages.map(p => p.f), +b.dataset.k, v.title));
+}
+
+/* ---------- lightbox ---------- */
+const LB = { list: [], i: 0, title: "" };
+function lightbox(list, i, title) {
+  Object.assign(LB, { list, i, title });
+  $("#lb").classList.add("on"); $("#lb").classList.remove("zoom"); document.body.style.overflow = "hidden"; lbShow();
+}
+function lbShow() {
+  const img = $("#lb-i"); img.style.opacity = .2; img.src = LB.list[LB.i]; img.onload = () => img.style.opacity = 1;
+  $("#lb-c").textContent = `${LB.title} · ${LB.i + 1}/${LB.list.length}`; $("#lb-d").href = LB.list[LB.i]; $("#lb-s").scrollTop = 0;
+}
+function lbStep(d) { const n = LB.i + d; if (n < 0 || n >= LB.list.length) return; LB.i = n; lbShow(); }
+function lbClose() { $("#lb").classList.remove("on"); document.body.style.overflow = ""; }
+$("#lb-x").onclick = lbClose; $("#lb-p").onclick = () => lbStep(-1); $("#lb-n").onclick = () => lbStep(1);
+$("#lb-z").onclick = () => $("#lb").classList.toggle("zoom");
+$("#lb-s").onclick = e => { if (e.target.id === "lb-s") lbClose(); };
+$("#lb-i").ondblclick = () => $("#lb").classList.toggle("zoom");
+addEventListener("keydown", e => { if (!$("#lb").classList.contains("on")) return; if (e.key === "Escape") lbClose(); if (e.key === "ArrowLeft") lbStep(-1); if (e.key === "ArrowRight") lbStep(1); });
+(() => { let x0 = null, y0 = 0; const s = $("#lb-s");
+  s.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  s.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) lbStep(dx < 0 ? 1 : -1); x0 = null; }); })();
+
+/* ---------- màn chat ---------- */
+let curConv = 0, hits = [], hitI = -1;
+function renderChat() {
+  const root = $("#v-chat");
+  root.innerHTML = `<h2 class="h2 reveal">Màn chat dựng lại</h2>
+  <p class="lead reveal">Chép lại từ bộ ảnh của từng video. Bấm “tr.” ở góc tin để mở trang ảnh gốc đối chiếu. Tin thoại phát được ngay tại chỗ.</p>
+  <div class="cv-mobile" id="cvm">${D.convs.map((c, i) => `<button class="chip" data-c="${i}">${esc(c.title)} · ${esc(c.short)}</button>`).join("")}</div>
+  <div class="chatwrap"><aside class="clist" id="clist">${D.convs.map((c, i) => `<button class="citem" data-c="${i}"><span class="avatar ${c.group ? "g" : ""}">${esc(initials(c.title))}</span><span><b>${esc(c.title)}</b><span>${esc(c.short)} · ${c.items.filter(x => x.t === "msg").length} tin</span><span>${esc(c.range)}</span></span></button>`).join("")}</aside>
+  <div class="phone reveal"><div class="phone__h"><span class="avatar" id="ch-av"></span><div><b id="ch-t"></b><span id="ch-s"></span></div></div>
+    <div class="phone__t"><label class="search">${ic("search")}<span class="sr">Tìm trong chat</span><input id="c-q" type="search" placeholder="Tìm tin nhắn (gõ không dấu cũng được)…"></label>
+      <button class="iconbtn" id="c-up" aria-label="Kết quả trước">${ic("up")}</button><span class="hits mono" id="c-n"></span><button class="iconbtn" id="c-dn" aria-label="Kết quả sau">${ic("down")}</button>
+      <select id="c-d" aria-label="Nhảy tới ngày"></select></div>
+    <div class="cbody" id="cbody"></div></div></div>`;
+  $$("[data-c]", root).forEach(b => b.onclick = () => showConv(+b.dataset.c));
+  const q = $("#c-q"); let h;
+  q.oninput = () => { clearTimeout(h); h = setTimeout(search, 220); };
+  q.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); stepHit(e.shiftKey ? -1 : 1); } };
+  $("#c-up").onclick = () => stepHit(-1); $("#c-dn").onclick = () => stepHit(1);
+  $("#c-d").onchange = e => { const n = document.getElementById(e.target.value); n && n.scrollIntoView({ block: "start" }); };
+  showConv(curConv);
+  reveal(root);
+}
+function msgHTML(m, k, c, prev, next) {
+  const same = (a, b) => a && b && a.t === "msg" && b.t === "msg" && a.side === b.side && (a.side === "out" || a.sender === b.sender);
+  const first = !same(prev, m), last = !same(m, next);
+  const parts = [];
+  if (m.side === "in" && c.group && first && m.sender) parts.push(`<div class="who">${esc(m.sender)}</div>`);
+  if (m.reply) parts.push(`<div class="rep"><b>${esc(m.reply.name)}</b><span>${esc(m.reply.text)}</span></div>`);
+  if (m.kind === "voice") {
+    parts.push(`<div class="voice" data-au="${m.audio ?? ""}"><button class="play" aria-label="Phát tin thoại">${PLAY}</button><div class="wave" style="--w-on:currentColor;--w-off:rgba(150,150,190,.45)"></div><span class="time mono">${esc(m.dur || "")}</span></div>`);
+    const au = m.audio != null ? D.audios[m.audio] : null;
+    parts.push(au ? `<details class="vtx"><summary>Lời thoại (Ghi âm ${m.audio + 1})</summary><p>${esc(au.segments.map(s => s.text).join(" "))}</p></details>` : `<div class="ed">Chưa có file ghi âm tương ứng</div>`);
+  } else if (m.kind === "call") {
+    const miss = /nhỡ|hủy|huỷ/i.test(m.text || "");
+    parts.push(`<div class="callc ${miss ? "miss" : ""}"><span class="ci">${ic(/video/i.test(m.text || "") ? "video" : "phone")}</span><span>${esc(m.text || "Cuộc gọi")}</span></div>`);
+  } else if (m.img) {
+    const tag = m.kind === "video" ? `Video${m.dur ? " " + esc(m.dur) : ""}` : m.kind === "image" && m.count > 1 ? m.count + " ảnh" : "";
+    parts.push(`<div class="media" data-page="${m.page}"><img loading="lazy" src="${esc(m.img)}" alt="${esc(m.kind)}">${tag ? `<span class="tag">${tag}</span>` : ""}</div>`);
+    if (m.text) parts.push(`<div>${esc(m.text)}</div>`);
+  } else if (m.kind && m.kind !== "text") {
+    parts.push(`<div>${m.kind === "link" ? ic("link") + " " : ""}<i>[${esc({image: "Hình ảnh", video: "Video", sticker: "Sticker", link: "Liên kết", file: "Tệp", contact: "Danh thiếp"}[m.kind] || "Nội dung khác")}]</i> ${esc(m.text || "")}</div>`);
+  } else parts.push(`<div class="tx-m">${esc(m.text || "")}</div>`);
+  if (m.edited) parts.push(`<div class="ed">Đã chỉnh sửa</div>`);
+  parts.push(`<div class="meta">${m.time ? `<span class="mono">${esc(m.time)}</span>` : ""}<button class="pg" data-page="${m.page}" title="Mở trang ảnh gốc">tr.${m.page + 1}</button></div>`);
+  if (m.reactions) parts.push(`<span class="rx">${esc(m.reactions)}</span>`);
+  const av = m.side === "in" ? (last ? `<span class="avatar">${esc(initials(m.sender || c.title))}</span>` : `<span class="avs"></span>`) : "";
+  return `<div class="row ${m.side} ${first ? "" : "cont"}">${av}<div class="bub ${m.reactions ? "hasrx" : ""}" id="m-${curConv}-${k}" data-k="${k}">${parts.join("")}</div></div>`;
+}
+function showConv(i) {
+  curConv = i; const c = D.convs[i], body = $("#cbody");
+  $$("[data-c]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.c === i));
+  $("#ch-av").textContent = initials(c.title); $("#ch-av").className = "avatar" + (c.group ? " g" : "");
+  $("#ch-t").textContent = c.title; $("#ch-s").textContent = [c.short, c.range].filter(Boolean).join(" · ");
+  let html = "", open = false, dates = [];
+  c.items.forEach((m, k) => {
+    if (m.t === "date" && /\d+\/\d+/.test(m.text)) {
+      if (open) html += "</div>"; open = true;
+      const id = `d-${i}-${k}`; dates.push([id, m.text]);
+      html += `<div class="day" id="${id}"><div class="dsep"><span>${esc(m.text)}</span></div>`;
+      return;
+    }
+    if (!open) { html += `<div class="day">`; open = true; }
+    if (m.t === "date") html += `<div class="tsep">${esc(m.text)}</div>`;
+    else if (m.t === "sys") html += `<div class="sys"><span>${esc(m.text)}</span></div>`;
+    else if (m.t === "part") html += `<div class="part">${esc(m.text)}</div>`;
+    else html += msgHTML(m, k, c, c.items[k - 1], c.items[k + 1]);
+  });
+  if (open) html += "</div>";
+  body.innerHTML = html; body.scrollTop = 0;
+  $("#c-d").innerHTML = `<option value="">Nhảy tới ngày…</option>` + dates.map(([id, t]) => `<option value="${id}">${esc(t)}</option>`).join("");
+  const pages = D.videos.find(v => v.conv === c.id).pages.map(p => p.f);
+  body.onclick = e => {
+    const b = e.target.closest("[data-page]"); if (b) lightbox(pages, +b.dataset.page, c.title + " · ảnh gốc");
+  };
+  $$(".voice", body).forEach(vn => {
+    const ai = vn.dataset.au; const au = ai !== "" ? D.audios[+ai] : null;
+    const btn = $(".play", vn);
+    if (!au) { btn.disabled = true; btn.style.opacity = .4; makeWave($(".wave", vn), [], () => 0, () => {}); return; }
+    player(au.file, au.dur, { btn, time: $(".time", vn), waveHost: $(".wave", vn), peaks: au.peaks });
+  });
+  $("#c-q").value = ""; hits = []; hitI = -1; $("#c-n").textContent = "";
+}
+function search() {
+  const v = $("#c-q").value.trim(), c = D.convs[curConv];
+  $$(".bub.hit").forEach(b => b.classList.remove("hit", "cur"));
+  hits = []; hitI = -1;
+  if (v) {
+    const fv = fold(v);
+    c.items.forEach((m, k) => { if (m.t === "msg" && fold([m.text, m.sender, m.reply && m.reply.text].join(" ")).includes(fv)) hits.push(k); });
+    hits.forEach(k => { const b = document.getElementById(`m-${curConv}-${k}`); b && b.classList.add("hit"); });
+  }
+  $("#c-n").textContent = v ? (hits.length ? `0/${hits.length}` : "0") : "";
+  if (hits.length) stepHit(1);
+}
+function stepHit(d) {
+  if (!hits.length) return;
+  const old = document.getElementById(`m-${curConv}-${hits[hitI]}`); old && old.classList.remove("cur");
+  hitI = (hitI + d + hits.length) % hits.length;
+  const b = document.getElementById(`m-${curConv}-${hits[hitI]}`);
+  if (b) { b.classList.add("cur"); b.scrollIntoView({ block: "center" }); }
+  $("#c-n").textContent = `${hitI + 1}/${hits.length}`;
+}
+function openChatAt(convId, k) {
+  const i = D.convs.findIndex(c => c.id === convId); if (i < 0) return;
+  curConv = i;
+  go("chat", { then: () => { if (done.chat) showConv(i); const b = document.getElementById(`m-${i}-${k}`);
+    if (b) setTimeout(() => { b.scrollIntoView({ block: "center" }); b.classList.add("flash"); setTimeout(() => b.classList.remove("flash"), 1700); }, 120); } });
+}
+
+$("#foot").textContent = D.footer;
+const [hv, hc] = (location.hash || "#home").slice(1).split("/");
+if (hv === "chat" && hc) { const ci = D.convs.findIndex(c => c.id === hc); if (ci >= 0) curConv = ci; }
+go(hv, { keepScroll: true });
+setTimeout(movePill, 300);
+if (document.fonts) document.fonts.ready.then(movePill);
+})();
+</script>
+</body>
+</html>
