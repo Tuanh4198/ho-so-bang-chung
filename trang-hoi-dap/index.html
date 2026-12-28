@@ -342,6 +342,30 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 @keyframes ringo{0%{transform:none;opacity:.55}70%,100%{transform:scale(1.5);opacity:0}}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tabs__pill{background:#7a8188}}:root[data-theme=dark] .tabs__pill{background:#7a8188}
 @media(prefers-reduced-motion:reduce){.acard .play::before{animation:none}}
+
+.pg{position:relative}.pg::after{content:"";position:absolute;inset:-12px -14px}
+/* ---------- responsive: menu, vùng bấm, ô nhập ---------- */
+.mini,.chip,.iconbtn,.tab{min-height:44px}.iconbtn{min-width:44px;flex:none}.mini{min-width:44px;justify-content:center}
+.phone__t input,.phone__t select{min-height:44px}.tx button{min-height:32px}
+.qplay{white-space:nowrap}
+@media(max-width:940px){
+.top__in{flex-wrap:wrap;gap:8px 12px;padding-block:8px}.brand{flex:1}
+.tabs{order:3;width:100%;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;overflow:visible;border-radius:18px}
+.tab{padding:6px 2px;font-size:13px;justify-content:center;border-radius:14px;gap:6px}.tabs__pill{border-radius:14px}
+.tab[data-v=home] .lbl-long{display:inline!important}.tab:not([data-v=home]) .lbl-long{display:none!important}
+.tab>span{display:inline-block}.tab>span::first-letter{text-transform:uppercase}
+}
+@media(max-width:600px){
+.tab{flex-direction:column;gap:2px;min-height:52px;font-size:12px}
+input,select{font-size:16px!important}
+.ev__a>.qplay{width:100%;justify-content:center;padding:0 12px}
+.qa{padding:18px 14px}.qa__g>div{padding:12px}
+.search{max-width:none!important;width:100%}
+.phone__t{display:grid!important;grid-template-columns:44px 44px minmax(0,1fr);gap:8px}
+.phone__t .search{grid-column:1/-1}.phone__t select{width:100%}.phone__t .hits{order:4;grid-column:1/-1}.phone__t .hits:empty{display:none}
+.lb__nav{display:grid!important;place-items:center;top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom));transform:none!important;width:52px;height:52px}
+}
+@media(max-width:374px){.ev__a>.qplay{font-size:13px;gap:6px;padding:0 8px}.ev__a>.qplay .eq{display:none}}
 </style>
 </head>
 <body>

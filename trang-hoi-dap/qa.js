@@ -155,4 +155,6 @@ window.QA = [
   care: [ "Bạn từng nhắn “ban đầu đúng là em nói như vậy” về việc mở riêng và chia 10%. Họ có thể đưa câu đó ra, nên nhấn vào giai đoạn sau khi hai bên đã đồng ý làm chung." ]
 }];
 /* thứ tự: chắc nhất lên trước */
-window.QA = [0, 6, 4, 7, 8, 1, 5, 10, 9, 2, 3].map(i => window.QA[i]);
+window.QA = [2, 0, 6, 4, 7, 8, 1, 5, 10, 9, 3].map(i => window.QA[i]);
+/* câu mở đầu: đưa cột “đéo chị em nữa” lên trước */
+window.QA[0].groups.reverse();
