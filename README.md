@@ -1,4 +1,4 @@
-# Hồ sơ bằng chứng (private)
+# Hồ sơ bằng chứng
 
 - [Ghi âm gốc (.aac)](ghi-am-goc/)
 - [Trang xem: chat, ghi âm, video](xem-noi-dung/)
