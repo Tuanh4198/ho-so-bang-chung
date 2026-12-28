@@ -1,6 +1,6 @@
-# chosua (private)
+# Hồ sơ bằng chứng (private)
 
-- [Ghi âm gốc (.aac)](chosua/)
+- [Ghi âm gốc (.aac)](ghi-am-goc/)
 - [Trang xem: chat, ghi âm, video](xem-noi-dung/)
 - Video gốc: 3 file `.mp4` ở thư mục ngoài cùng
 
